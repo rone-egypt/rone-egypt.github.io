@@ -486,6 +486,18 @@ h1,h2,h3{letter-spacing:var(--track-tight);line-height:1.06}
   .card,.card .media img,.btn,.go svg{transition:none!important}
 }
 
+
+/* ---------- composed shop grid: one feature, the rest in support ---------- */
+@media(min-width:1041px){
+  .grid{align-items:stretch}
+  .grid .card.feat{grid-column:span 2;grid-row:span 2}
+  .grid .card.feat .media{height:auto;flex:1 1 auto;min-height:clamp(300px,26vw,420px)}
+  .grid .card.feat .body{flex:0 0 auto;padding-bottom:var(--s6)}
+  .grid .card.feat .foot{margin-top:0}
+  .grid .card.feat .name{font-size:clamp(30px,2.6vw,40px)}
+  .grid .card.feat .spec{color:var(--rose2)}
+  .grid .card:not(.feat) .media{height:clamp(140px,12vw,170px)}
+}
 </style>
 </head>
 <body>
@@ -596,7 +608,7 @@ function media(p,sm){
      <div style="font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(247,217,226,.72);margin-top:8px">${(p.ing||[]).join(' · ')}</div>
    </div></div>`;
 }
-const card=p=>`<article class="card">
+const card=(p,i=0)=>`<article class="card${i===0&&cat==='all'?' feat':''}">
  <a class="cover" href="#p-${p.id}" aria-label="${esc(p.name)}"></a>
  ${media(p)}
  <div class="body">
@@ -606,7 +618,7 @@ const card=p=>`<article class="card">
      <span class="go">Order ${IC.arrow}</span>
    </div>
  </div></article>`;
-const gridHTML=()=>P.filter(p=>cat==='all'||p.cat===cat).map(card).join('');
+const gridHTML=()=>P.filter(p=>cat==='all'||p.cat===cat).map((p,i)=>card(p,i)).join('');
 
 /* ---------- pages ---------- */
 function home(){
