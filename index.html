@@ -396,7 +396,6 @@ footer{background:var(--plum);border-top:1px solid var(--line);padding-top:clamp
  .bprice{font-size:13px}
  .brm{width:28px;height:28px;font-size:14px}
  .bmeta{font-size:9.5px}
- body{padding-bottom:72px}
 }
 @media(max-width:359px){.grid{grid-template-columns:1fr}}
 @media(max-width:760px){.strip{font-size:8.5px;letter-spacing:.14em;padding:8px 10px}}
@@ -887,14 +886,17 @@ function hookBar(trigger){
  const mbar=document.querySelector('.mbar');
  if(!mbar||!trigger)return;
  const reserve=()=>{
-   /* the bar is a phone-only fixed element: reserve its height at the page end */
+   /* the bar is a phone-only fixed element: reserve its height inside the footer,
+      so the page still ends in the footer's own colour rather than a bare strip */
    const phone=innerWidth<=760;
-   document.body.style.paddingBottom=phone?((mbar.offsetHeight||66)+18)+'px':'';
+   const f=document.querySelector('footer');
+   if(f) f.style.paddingBottom=phone?((mbar.offsetHeight||66)+18)+'px':'';
+   document.body.style.paddingBottom='';
  };
  const setBar=()=>{const r=trigger.getBoundingClientRect();mbar.classList.toggle('show',r.top>innerHeight*0.92);reserve()};
  addEventListener('scroll',setBar,{passive:true});
  addEventListener('resize',setBar,{passive:true});
- cleanups.push(()=>{removeEventListener('scroll',setBar);removeEventListener('resize',setBar);mbar.classList.remove('show');document.body.style.paddingBottom=''});
+ cleanups.push(()=>{removeEventListener('scroll',setBar);removeEventListener('resize',setBar);mbar.classList.remove('show');document.body.style.paddingBottom='';const f=document.querySelector('footer');if(f)f.style.paddingBottom=''});
  setBar();
  requestAnimationFrame(reserve);
  setTimeout(reserve,300);
