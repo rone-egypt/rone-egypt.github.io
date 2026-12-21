@@ -877,7 +877,7 @@ function bag(){
    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>{$('#fbt').select();$('#fbs').textContent='Press copy, or copy the selected text.'})}
    else {$('#fbt').select();$('#fbs').textContent='Press copy, or copy the selected text.'}
  };
- hookBar($('#of'));
+ hookBar(document.querySelector('.bagtot'));
  paintBag();
  hookCommon();
 }
