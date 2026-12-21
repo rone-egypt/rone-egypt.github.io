@@ -886,10 +886,14 @@ function bag(){
 function hookBar(trigger){
  const mbar=document.querySelector('.mbar');
  if(!mbar||!trigger)return;
- const setBar=()=>{const r=trigger.getBoundingClientRect();mbar.classList.toggle('show',r.top>innerHeight*0.92)};
+ const reserve=()=>{
+   const shown=getComputedStyle(mbar).display!=='none';
+   document.body.style.paddingBottom=shown?(mbar.offsetHeight+18)+'px':'';
+ };
+ const setBar=()=>{const r=trigger.getBoundingClientRect();mbar.classList.toggle('show',r.top>innerHeight*0.92);reserve()};
  addEventListener('scroll',setBar,{passive:true});
  addEventListener('resize',setBar,{passive:true});
- cleanups.push(()=>{removeEventListener('scroll',setBar);removeEventListener('resize',setBar);mbar.classList.remove('show')});
+ cleanups.push(()=>{removeEventListener('scroll',setBar);removeEventListener('resize',setBar);mbar.classList.remove('show');document.body.style.paddingBottom=''});
  setBar();
 }
 
