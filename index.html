@@ -887,14 +887,17 @@ function hookBar(trigger){
  const mbar=document.querySelector('.mbar');
  if(!mbar||!trigger)return;
  const reserve=()=>{
-   const shown=getComputedStyle(mbar).display!=='none';
-   document.body.style.paddingBottom=shown?(mbar.offsetHeight+18)+'px':'';
+   /* the bar is a phone-only fixed element: reserve its height at the page end */
+   const phone=innerWidth<=760;
+   document.body.style.paddingBottom=phone?((mbar.offsetHeight||66)+18)+'px':'';
  };
  const setBar=()=>{const r=trigger.getBoundingClientRect();mbar.classList.toggle('show',r.top>innerHeight*0.92);reserve()};
  addEventListener('scroll',setBar,{passive:true});
  addEventListener('resize',setBar,{passive:true});
  cleanups.push(()=>{removeEventListener('scroll',setBar);removeEventListener('resize',setBar);mbar.classList.remove('show');document.body.style.paddingBottom=''});
  setBar();
+ requestAnimationFrame(reserve);
+ setTimeout(reserve,300);
 }
 
 /* ---------- shared ---------- */
