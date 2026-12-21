@@ -322,18 +322,18 @@ fieldset.fset legend{padding:0;margin:0 0 7px}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.ticker-track{animation:none}.hero img{animation:none;transform:none}}
 
-.bagbtn{display:inline-flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--ink);padding:0 2px}
+.bagbtn{display:inline-flex;align-items:center;min-height:44px;gap:7px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--ink);padding:0 2px}
 .bagbtn span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--rose);color:#2B1020;font-size:10.5px;font-weight:700}
 .baglist{border-top:1px solid var(--line)}
-.brow{display:grid;grid-template-columns:64px 1fr auto 34px;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.brow{display:grid;grid-template-columns:64px 1fr auto 44px;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
 .bthumb{width:64px;height:64px;overflow:hidden;background:var(--petal);border:1px solid var(--line)}
 .bthumb img{width:100%;height:100%;object-fit:cover}
 .bname{font-family:var(--display);font-size:20px;line-height:1.1}
 .bmeta{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-top:6px}
 .bprice{font-size:14px;font-weight:600;white-space:nowrap}
-.brm{width:32px;height:32px;border:1px solid var(--line2);border-radius:50%;color:var(--mute);font-size:16px;line-height:1}
+.brm{width:44px;height:44px;border:1px solid var(--line2);border-radius:50%;color:var(--mute);font-size:18px;line-height:1}
 .qty{display:inline-flex;align-items:center;border:1px solid var(--line2);background:#fff;margin-top:10px}
-.qty button{width:34px;height:32px;font-size:16px;color:var(--mute)}
+.qty button{width:44px;height:44px;font-size:17px;color:var(--mute)}
 .qty span{min-width:34px;text-align:center;font-size:13px}
 .qwrap{margin-top:22px}
 .bagtot{border-top:1px solid var(--line2);margin:22px 0 0;padding:14px 0 0}
@@ -392,7 +392,6 @@ fieldset.fset legend{padding:0;margin:0 0 7px}
  .bthumb{width:52px;height:52px}
  .bname{font-size:17px}
  .bprice{font-size:13px}
- .brm{width:28px;height:28px;font-size:14px}
  .bmeta{font-size:9.5px}
 }
 @media(max-width:359px){.grid{grid-template-columns:1fr}}
@@ -413,7 +412,7 @@ fieldset.fset legend{padding:0;margin:0 0 7px}
 .chip{height:44px}
 @media(max-width:760px){
  .f input,.f select,.f textarea{font-size:16px}
- .brow{grid-template-columns:44px 1fr auto 28px;gap:8px}
+ .brow{grid-template-columns:44px 1fr auto 44px;gap:8px}
  .bthumb{width:44px;height:44px}
  .bprice{font-size:12.5px;white-space:nowrap}
 }
@@ -608,7 +607,7 @@ function shop(){
      </div>
      <a class="link" href="#shades">Find your shade ${IC.arrow}</a>
    </div>
-   <div class="chips rv" role="tablist">
+   <div class="chips rv" role="group" aria-label="Filter the shop">
      ${[['all','All'],['gloss','Gloss'],['set','The set'],['skin','Serum']].map(c=>`<button class="chip${cat===c[0]?' on':''}" data-cat="${c[0]}" aria-pressed="${cat===c[0]}">${c[1]}</button>`).join('')}
    </div>
    <div class="grid" id="gr">${gridHTML()}</div>
@@ -686,10 +685,18 @@ function faq(){
 
 /* ---------- product ---------- */
 /* ---------- bag ---------- */
+const cleanBag=list=>(Array.isArray(list)?list:[]).filter(i=>i&&typeof i.id==='string'&&prod(i.id)).map(i=>{
+ const p=prod(i.id);
+ const qty=Math.min(20,Math.max(1,parseInt(i.qty,10)||1));
+ const size=(p.sizes&&p.sizes.some(x=>x.k===i.size))?i.size:(p.sizes?p.sizes[0].k:null);
+ const shades=Array.isArray(i.shades)?i.shades.filter(x=>typeof x==='string'&&SHADES.some(y=>y.name===x)).slice(0,3):null;
+ return {id:i.id,size:size,qty:qty,shades:shades};
+});
 let BAG=[];
-try{BAG=JSON.parse(localStorage.getItem('rone-bag')||'[]');if(!Array.isArray(BAG))BAG=[]}catch(e){BAG=[]}
+try{BAG=cleanBag(JSON.parse(localStorage.getItem('rone-bag')||'[]'))}catch(e){BAG=[]}
+const lineTotal=i=>priceOf(prod(i.id),i.size)*i.qty;
 const bagCount=()=>BAG.reduce((n,i)=>n+i.qty,0);
-const bagSub=()=>BAG.reduce((n,i)=>n+i.qty*priceOf(prod(i.id),i.size),0);
+const bagSub=()=>BAG.reduce((n,i)=>n+lineTotal(i),0);
 const itemKey=i=>[i.id,i.size||'',(i.shades||[]).join('|')].join('~');
 function paintBag(){
  const n=bagCount();
@@ -782,7 +789,7 @@ function product(id){
  const doAdd=()=>{
    addToBag({id:p.id,size:size,qty:q,shades:p.id==='the-set'?pick.map(i=>shadeNames[i]):null});
    const b=$('#add'); b.innerHTML='Added to the bag ✓';
-   setTimeout(()=>{b.innerHTML='Add to bag · <span id="adsum">'+money(priceOf(p,size)*q)+'</span>'},1400);
+   setTimeout(()=>{if(!document.body.contains(b)||b.id!=='add')return;b.innerHTML='Add to bag · <span id="adsum">'+money(priceOf(p,size)*q)+'</span>'},1400);
  };
  $('#add').onclick=doAdd;
  $('#mgo').onclick=()=>{doAdd();location.hash='bag'};
@@ -865,11 +872,12 @@ function bag(){
  document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{BAG.splice(+b.dataset.rm,1);saveBag();bag()});
  document.querySelectorAll('input[name=pm]').forEach(r=>{r.onchange=()=>{$('#pn').textContent=PAYS[r.value][1]}});
  $('#pn').textContent=PAYS.cod[1];
- const OKEY='rone-order';
+ const OKEY='rone-order', OKEEP=30*24*3600*1000;
  let saved={};try{saved=JSON.parse(localStorage.getItem(OKEY)||'{}')||{}}catch(e){saved={}}
+ if(!saved||typeof saved!=='object'||(saved.t&&Date.now()-saved.t>OKEEP)){saved={};try{localStorage.removeItem(OKEY)}catch(e){}}
  ['n','ph','g','a'].forEach(k=>{const el=$('#'+k);if(el&&saved[k])el.value=saved[k]});
  if(saved.pm){const r=document.querySelector('input[name=pm][value="'+saved.pm+'"]');if(r){r.checked=true;$('#pn').textContent=PAYS[saved.pm][1]}}
- const persist=()=>{const o={};['n','ph','g','a'].forEach(k=>{const el=$('#'+k);if(el)o[k]=el.value});const pm=document.querySelector('input[name=pm]:checked');if(pm)o.pm=pm.value;try{localStorage.setItem(OKEY,JSON.stringify(o))}catch(e){}};
+ const persist=()=>{const o={};['n','ph','g','a'].forEach(k=>{const el=$('#'+k);if(el)o[k]=el.value});const pm=document.querySelector('input[name=pm]:checked');if(pm)o.pm=pm.value;o.t=Date.now();try{localStorage.setItem(OKEY,JSON.stringify(o))}catch(e){}};
  ['n','ph','g','a'].forEach(k=>{const el=$('#'+k);if(el){el.addEventListener('input',persist);el.addEventListener('change',persist)}});
  document.querySelectorAll('input[name=pm]').forEach(r=>r.addEventListener('change',persist));
  $('#mgo').onclick=()=>$('#of').scrollIntoView({behavior:'smooth',block:'center'});
@@ -883,10 +891,11 @@ function bag(){
    const sbtn=$('#of').querySelector('.send');
    if(sbtn.dataset.sent==='1')return;
    sbtn.dataset.sent='1';sbtn.disabled=true;sbtn.setAttribute('aria-busy','true');
-   const pm=document.querySelector('input[name=pm]:checked').value;
+   const pmEl=document.querySelector('input[name=pm]:checked');
+   const pm=pmEl&&PAYS[pmEl.value]?pmEl.value:'cod';
    const lines=['RONÉ order','—'];
    BAG.forEach((it,i)=>{const p=prod(it.id);const lab=(p.card||p.name)+(it.size?' · '+sizeLabel(p,it.size):(p.size?' · '+p.size:''));
-     lines.push((i+1)+') '+lab+' × '+it.qty+' — '+money(priceOf(p,it.size)*it.qty));
+     lines.push((i+1)+') '+lab+' × '+it.qty+' — '+money(lineTotal(it)));
      if(it.shades&&it.shades.length) lines.push('   Shades: '+it.shades.join(', '));
    });
    lines.push('—','Subtotal: '+money(sub));
@@ -899,7 +908,6 @@ function bag(){
      'Payment: '+PAYS[pm][0]);
    const text=lines.join('\n');
    const url='https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(text);
-   window.__lastOrder={url:url,text:text,pieces:pieces,total:total};
    const btn=$('#of').querySelector('.send');
    btn.innerHTML='Opening WhatsApp…';
    location.href=url;
@@ -929,18 +937,24 @@ function bag(){
 function hookBar(trigger){
  const mbar=document.querySelector('.mbar');
  if(!mbar||!trigger)return;
+ let barH=mbar.offsetHeight||66, raf=0;
  const reserve=()=>{
    /* the bar is a phone-only fixed element: reserve its height inside the footer,
-      so the page still ends in the footer's own colour rather than a bare strip */
+      so the page still ends in the footer's own colour rather than a bare strip.
+      barH is measured once per render/resize, never read back inside a scroll handler. */
    const phone=innerWidth<=760;
    const f=document.querySelector('footer');
-   if(f) f.style.paddingBottom=phone?((mbar.offsetHeight||66)+18)+'px':'';
-   document.body.style.paddingBottom='';
+   if(f) f.style.paddingBottom=phone?(barH+18)+'px':'';
  };
- const setBar=()=>{const r=trigger.getBoundingClientRect();mbar.classList.toggle('show',r.top>innerHeight*0.92);reserve()};
+ const setBar=()=>{
+   if(raf)return;
+   raf=requestAnimationFrame(()=>{raf=0;mbar.classList.toggle('show',trigger.getBoundingClientRect().top>innerHeight*0.92)});
+ };
+ const onResize=()=>{barH=mbar.offsetHeight||66;reserve();setBar()};
+ reserve(); setBar();
  addEventListener('scroll',setBar,{passive:true});
- addEventListener('resize',setBar,{passive:true});
- cleanups.push(()=>{removeEventListener('scroll',setBar);removeEventListener('resize',setBar);mbar.classList.remove('show');document.body.style.paddingBottom='';const f=document.querySelector('footer');if(f)f.style.paddingBottom=''});
+ addEventListener('resize',onResize,{passive:true});
+ cleanups.push(()=>{removeEventListener('scroll',setBar);removeEventListener('resize',onResize);if(raf)cancelAnimationFrame(raf);mbar.classList.remove('show');const f=document.querySelector('footer');if(f)f.style.paddingBottom=''});
  setBar();
  requestAnimationFrame(reserve);
  setTimeout(reserve,300);
